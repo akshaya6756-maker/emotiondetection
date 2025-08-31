@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Emotional AI Assistant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 40px;
+      transition: background-color 0.6s ease;
+    }
+    textarea {
+      width: 60%;
+      height: 100px;
+      margin-bottom: 20px;
+      font-size: 16px;
+      padding: 10px;
+    }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      cursor: pointer;
+      margin: 5px;
+    }
+    #response, #quote, #emoji {
+      margin-top: 20px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    #emoji {
+      font-size: 50px;
+    }
+    #micStatus {
+      font-size: 14px;
+      color: gray;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🎙️ Emotional AI Assistant</h1>
+  <p>Type or speak how you’re feeling:</p>
+
+  <textarea id="userInput" placeholder="Type or press mic to speak..."></textarea><br>
+  <button onclick="detectEmotion()">Analyze Emotion</button>
+  <button onclick="startListening()">🎤 Speak</button>
+  <div id="micStatus"></div>
+
+  <div id="emoji"></div>
+  <div id="response"></div>
+  <div id="quote"></div>
+
+  <!-- Music Player (Hidden but controllable via JS) -->
+  <audio id="musicPlayer" loop></audio>
+
+  <script>
+    const emotionKeywords = {
+      happy: ["happy", "joyful", "excited", "glad", "awesome", "great", "grateful"],
+      sad: ["sad", "depressed", "down", "crying", "upset", "unhappy"],
+      angry: ["angry", "mad", "furious", "annoyed", "frustrated"],
+      anxious: ["anxious", "nervous", "worried", "scared", "afraid", "stressed"],
+    };
+
+    const quotes = {
+      happy: "“Happiness is contagious. Keep shining.”",
+      sad: "“Every storm runs out of rain.”",
+      angry: "“Take a breath. Don't let anger control your actions.”",
+      anxious: "“Inhale calm, exhale stress. You’re doing your best.”",
+      neutral: "“Be kind to yourself, always.”"
+    };
+
+    const emojis = {
+      happy: "😊",
+      sad: "😢",
+      angry: "😠",
+      anxious: "😰",
+      neutral: "😐"
+    };
+
+    const musicTracks = {
+      happy: "https://www.bensound.com/bensound-music/bensound-sunny.mp3",
+      sad: "https://www.bensound.com/bensound-music/bensound-slowmotion.mp3",
+      angry: "https://www.bensound.com/bensound-music/bensound-epic.mp3",
+      anxious: "https://www.bensound.com/bensound-music/bensound-tomorrow.mp3",
+      neutral: ""
+    };
+
+    function detectEmotion() {
+      const input = document.getElementById("userInput").value.toLowerCase();
+      let detectedEmotion = "neutral";
+
+      for (let emotion in emotionKeywords) {
+        if (emotionKeywords[emotion].some(word => input.includes(word))) {
+          detectedEmotion = emotion;
+          break;
+        }
+      }
+
+      updateUI(detectedEmotion);
+    }
+
+    function updateUI(emotion) {
+      const body = document.body;
+      const responseEl = document.getElementById("response");
+      const quoteEl = document.getElementById("quote");
+      const emojiEl = document.getElementById("emoji");
+      const musicPlayer = document.getElementById("musicPlayer");
+
+      const bgColors = {
+        happy: "#fff8b5",
+        sad: "#cce0ff",
+        angry: "#ffcccc",
+        anxious: "#d0f0d0",
+        neutral: "#f0f0f0"
+      };
+
+      const responses = {
+        happy: "That's wonderful to hear! Keep focusing on the things that bring you joy. 😊",
+        sad: "I'm here for you. Try doing something that makes you smile or talk to someone you trust. 💛",
+        angry: "It’s okay to feel angry. Take a few deep breaths and give yourself space. 🔥",
+        anxious: "You're not alone. Try calming music or a short break to relax your mind. 🌿",
+        neutral: "Thanks for sharing. Keep checking in with yourself. You're doing great. 🤍"
+      };
+
+      body.style.backgroundColor = bgColors[emotion];
+      emojiEl.textContent = emojis[emotion];
+      quoteEl.textContent = quotes[emotion];
+      responseEl.textContent = "";
+
+      // Typing animation
+      let i = 0;
+      const txt = responses[emotion];
+      function type() {
+        if (i < txt.length) {
+          responseEl.innerHTML += txt.charAt(i);
+          i++;
+          setTimeout(type, 30);
+        }
+      }
+      type();
+
+      // Play mood-based music
+      if (musicTracks[emotion]) {
+        musicPlayer.src = musicTracks[emotion];
+        musicPlayer.play();
+      } else {
+        musicPlayer.pause();
+      }
+    }
+
+    function startListening() {
+      const status = document.getElementById("micStatus");
+      const textarea = document.getElementById("userInput");
+
+      if (!('webkitSpeechRecognition' in window)) {
+        alert("Your browser does not support speech recognition.");
+        return;
+      }
+
+      const recognition = new webkitSpeechRecognition();
+      recognition.lang = 'en-US';
+      recognition.interimResults = false;
+      recognition.maxAlternatives = 1;
+
+      recognition.start();
+      status.textContent = "🎙️ Listening...";
+
+      recognition.onresult = function(event) {
+        const speechResult = event.results[0][0].transcript;
+        textarea.value = speechResult;
+        status.textContent = "✅ Voice captured.";
+        detectEmotion();
+      };
+
+      recognition.onerror = function(event) {
+        status.textContent = "❌ Error: " + event.error;
+      };
+
+      recognition.onend = function() {
+        status.textContent += " 🎤 (Mic stopped)";
+      };
+    }
+  </script>
+
+</body>
+</html>
